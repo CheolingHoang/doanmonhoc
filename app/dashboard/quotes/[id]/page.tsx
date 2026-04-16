@@ -161,13 +161,17 @@ export default function ViewQuotePage() {
           
           {/* HEADER */}
           <div className="flex justify-between items-center border-b-2 border-gray-800 pb-5 mb-5">
-            <div className="w-20 h-20 bg-gray-100 border border-gray-300 flex items-center justify-center font-bold text-gray-400 text-xs text-center rounded">
-              LOGO <br/> CÔNG TY
+            <div className="w-[220px] translate-y-[30px]">
+              <img 
+                src="/logo.png" 
+                alt="Logo Công ty Hoàng Tín" 
+                className="w-full h-auto object-contain object-left" 
+              />
             </div>
             <div className="text-right">
-              <h2 className="text-lg font-bold uppercase text-blue-900">Công Ty Cổ Phần Xây Dựng Cheoling</h2>
-              <p className="mt-1 text-xs"><strong>Địa chỉ:</strong> Tòa nhà Cheoling, Quận 1</p>
-              <p className="text-xs"><strong>Điện thoại:</strong> 0123.456.789 - <strong>Email:</strong> contact@cheoling.com</p>
+              <h2 className="text-lg font-bold uppercase text-blue-900">CÔNG TY TNHH XÂY DỰNG THIẾT KẾ NỘI THẤT HOÀNG TÍN</h2>
+              <p className="mt-1 text-xs"><strong>Địa chỉ:</strong> 51/3 Đường 36, P.Hiệp Bình Chánh, TP.Thủ Đức, TP.Hồ Chí Minh</p>
+              <p className="text-xs"><strong>Điện thoại:</strong> 0909 575 171 - 0703 178 368 - <strong>MST:</strong> 0317500227</p>
               <p className="italic text-xs mt-1">Ngày {date}</p>
             </div>
           </div>

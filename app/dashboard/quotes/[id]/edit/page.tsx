@@ -198,14 +198,23 @@ export default function EditQuotePage() {
         <div className="max-w-[1150px] mx-auto bg-white text-black p-10 min-h-[790px] shadow-2xl print:shadow-none print:m-0 print:w-full print:p-0 text-[13px]">
           
           {/* HEADER TỜ A4 */}
-          <div className="flex justify-between items-center border-b-2 border-gray-800 pb-5 mb-5">
-            <div className="w-20 h-20 bg-gray-100 border border-gray-300 flex items-center justify-center font-bold text-gray-400 text-xs text-center rounded">
-              LOGO <br/> CÔNG TY
+          <div className="flex justify-between items-end border-b-2 border-gray-800 pb-3 mb-5">
+            
+            {/* LOGO: Dùng translate-y-[...] để kéo logo ép sát xuống đường kẻ */}
+            {/* Nếu vẫn chưa sát, bạn tăng số 16px lên 20px, 30px... */}
+            <div className="w-[220px] translate-y-[30px]">
+              <img 
+                src="/logo.png" 
+                alt="Logo Công ty Hoàng Tín" 
+                className="w-full h-auto object-contain object-left" 
+              />
             </div>
-            <div className="text-right">
-              <h2 className="text-lg font-bold uppercase text-blue-900">Công Ty Cổ Phần Xây Dựng Cheoling</h2>
-              <p className="mt-1 text-xs"><strong>Địa chỉ:</strong> Tòa nhà Cheoling, Quận 1</p>
-              <p className="text-xs"><strong>Điện thoại:</strong> 0123.456.789 - <strong>Email:</strong> contact@cheoling.com</p>
+            
+            {/* KHỐI CHỮ BÊN PHẢI */}
+            <div className="text-right max-w-[65%]">
+              <h2 className="text-lg font-bold uppercase text-blue-900">CÔNG TY TNHH XÂY DỰNG THIẾT KẾ NỘI THẤT HOÀNG TÍN</h2>
+              <p className="mt-1 text-xs"><strong>Địa chỉ:</strong> 51/3 Đường 36, P.Hiệp Bình Chánh, TP.Thủ Đức, TP.Hồ Chí Minh</p>
+              <p className="text-xs"><strong>Điện thoại:</strong> 0909 575 171 - 0703 178 368 - <strong>MST:</strong> 0317500227</p>
               <div className="italic text-xs mt-1 flex justify-end gap-1 items-center">
                 Ngày <input type="text" value={quoteInfo.date} onChange={e => setQuoteInfo({...quoteInfo, date: e.target.value})} className="outline-none border-b border-dashed border-gray-400 w-24 text-center font-medium bg-transparent" />
               </div>
