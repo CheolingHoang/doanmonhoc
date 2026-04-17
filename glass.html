@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hệ thống Báo giá - Deep Luxury Glass UI</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .glass-card {
+            /* Giữ nguyên độ đục của kính trắng để tạo sự tương phản với nền đậm */
+            background: rgba(255, 255, 255, 0.65); 
+            backdrop-filter: blur(32px);
+            -webkit-backdrop-filter: blur(32px);
+            border: 1px solid rgba(255, 255, 255, 0.9);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.15), inset 0 1px 0 rgba(255, 255, 255, 1);
+        }
+        /* Nền Gradient được làm đậm hơn (Kem đất, Xanh mòng két, và Vàng cát) */
+        .deep-luxury-bg {
+            background-image: linear-gradient(135deg, #D4C5B9 0%, #A2C4C6 50%, #D8C3A5 100%);
+            background-attachment: fixed;
+        }
+    </style>
+</head>
+<body class="deep-luxury-bg min-h-screen flex items-center justify-center p-4">
+
+    <div class="glass-card w-full max-w-4xl rounded-[2.5rem] p-8 md:p-12 relative overflow-hidden">
+        
+        <div class="absolute -top-20 -right-20 w-72 h-72 bg-amber-500/40 rounded-full blur-[60px] pointer-events-none"></div>
+        <div class="absolute -bottom-20 -left-20 w-80 h-80 bg-teal-600/40 rounded-full blur-[60px] pointer-events-none"></div>
+
+        <div class="relative z-10">
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-10 border-b border-gray-400/30 pb-6">
+                <div>
+                    <h1 class="text-3xl font-bold text-slate-900 tracking-tight">Báo Giá Dự Án</h1>
+                    <p class="text-slate-600 text-sm mt-1">Khách hàng: Công ty Cổ phần EcoTech</p>
+                </div>
+                <div class="mt-4 md:mt-0 text-right">
+                    <p class="text-slate-500 text-xs uppercase tracking-widest font-medium">Ngày tạo</p>
+                    <p class="text-slate-800 font-medium">17 Tháng 04, 2026</p>
+                </div>
+            </div>
+
+            <div class="space-y-4 mb-10">
+                <div class="flex justify-between items-center p-4 rounded-2xl bg-white/50 border border-white/70 hover:bg-white/70 transition-all cursor-default shadow-sm">
+                    <div>
+                        <h3 class="text-slate-900 font-medium text-lg">Thiết kế UI/UX Hệ thống</h3>
+                        <p class="text-slate-600 text-sm">Dashboard & Mobile App</p>
+                    </div>
+                    <span class="text-slate-900 font-bold tracking-wide">$2,500</span>
+                </div>
+
+                <div class="flex justify-between items-center p-4 rounded-2xl bg-white/50 border border-white/70 hover:bg-white/70 transition-all cursor-default shadow-sm">
+                    <div>
+                        <h3 class="text-slate-900 font-medium text-lg">Phát triển Frontend (Next.js)</h3>
+                        <p class="text-slate-600 text-sm">Tối ưu hóa hiệu năng & SEO</p>
+                    </div>
+                    <span class="text-slate-900 font-bold tracking-wide">$4,800</span>
+                </div>
+
+                <div class="flex justify-between items-center p-4 rounded-2xl bg-white/50 border border-white/70 hover:bg-white/70 transition-all cursor-default shadow-sm">
+                    <div>
+                        <h3 class="text-slate-900 font-medium text-lg">Tích hợp AI OCR</h3>
+                        <p class="text-slate-600 text-sm">Tự động hóa xử lý hóa đơn</p>
+                    </div>
+                    <span class="text-slate-900 font-bold tracking-wide">$1,200</span>
+                </div>
+            </div>
+
+            <div class="flex flex-col md:flex-row justify-between items-center pt-6">
+                <div class="text-center md:text-left mb-6 md:mb-0">
+                    <p class="text-slate-500 text-sm italic">Hiệu lực trong vòng 30 ngày kể từ ngày báo giá.</p>
+                </div>
+                <div class="flex flex-col items-end">
+                    <p class="text-slate-600 text-sm font-semibold uppercase tracking-wider mb-1">Tổng cộng thanh toán</p>
+                    <p class="text-5xl font-bold text-slate-900 mb-6">$8,500</p>
+                    <button class="px-10 py-4 bg-slate-900 text-white font-medium rounded-2xl hover:bg-slate-800 hover:shadow-xl hover:-translate-y-0.5 transition-all active:scale-95 duration-200">
+                        Xác nhận & Ký tên
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</body>
+</html>

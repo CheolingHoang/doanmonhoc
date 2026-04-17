@@ -11,34 +11,21 @@ export default function QuotesListPage() {
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
 
-  // Lấy dữ liệu thời gian thực từ Firestore (An toàn, không lo lỗi Index)
   useEffect(() => {
-    // Không dùng orderBy trong query nữa để tránh lỗi Firebase
     const unsubscribe = onSnapshot(
       collection(db, "quotes"), 
       (snapshot) => {
         const data = snapshot.docs.map(doc => {
           const docData = doc.data();
-          
-          // XỬ LÝ TƯƠNG THÍCH MỌI CẤU TRÚC DỮ LIỆU
           const projectName = docData.projectName || docData.quoteInfo?.projectName || "Báo giá không tên";
           const createdAt = docData.createdAt || docData.quoteInfo?.date || new Date().toISOString();
           const totalMoney = docData.totalAfterTax || docData.totals?.totalAfterTax || 0;
           const status = docData.status || "Đã lưu";
 
-          return {
-            id: doc.id,
-            ...docData,
-            projectName,
-            createdAt,
-            totalMoney,
-            status
-          };
+          return { id: doc.id, ...docData, projectName, createdAt, totalMoney, status };
         });
 
-        // Tự động sắp xếp mới nhất lên đầu bằng Javascript
         data.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-
         setQuotes(data);
         setLoading(false);
       },
@@ -48,7 +35,6 @@ export default function QuotesListPage() {
         setLoading(false);
       }
     );
-
     return () => unsubscribe();
   }, []);
 
@@ -66,84 +52,71 @@ export default function QuotesListPage() {
     return new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }).format(amount);
   };
 
-  // Lọc an toàn chống lỗi null/undefined
   const filteredQuotes = quotes.filter(q => 
     (q.projectName || "").toLowerCase().includes(searchTerm.toLowerCase())
   );
 
   return (
-    <div className="p-4 md:p-8 bg-[#050505] min-h-screen text-white">
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8">
+    <div className="relative z-10 p-4 md:p-8 max-w-7xl mx-auto space-y-6 md:space-y-8">
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
-          <h1 className="text-3xl font-bold">Danh sách báo giá</h1>
-          <p className="text-zinc-400 mt-1">Quản lý các báo giá dự án xây dựng Cheoling</p>
+          <h1 className="text-3xl font-bold text-slate-900 tracking-tight">Danh sách báo giá</h1>
+          <p className="text-slate-600 mt-1 font-medium">Quản lý các báo giá dự án xây dựng Cheoling</p>
         </div>
-        <Link href="/dashboard/quotes/create" className="flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 px-6 py-3 rounded-xl font-bold transition-all shadow-lg shadow-indigo-600/20 w-full md:w-auto justify-center">
-          <Plus size={20} /> Tạo báo giá mới
+        <Link href="/dashboard/quotes/create" className="flex items-center gap-2 bg-slate-900 hover:bg-slate-800 text-white px-6 py-3.5 rounded-2xl font-bold transition-all shadow-xl shadow-slate-900/20 w-full md:w-auto justify-center hover:-translate-y-0.5 active:scale-95">
+          <Plus className="w-5 h-5 stroke-[2.5]" /> Tạo báo giá mới
         </Link>
       </div>
 
-      <div className="relative mb-6 max-w-md">
-        <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-500 w-5 h-5" />
+      <div className="relative max-w-md">
+        <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 w-5 h-5" />
         <input 
-          type="text"
-          placeholder="Tìm tên dự án..."
-          className="w-full bg-zinc-900 border border-white/10 rounded-xl py-3 pl-12 pr-4 outline-none focus:border-indigo-500 transition-all"
-          value={searchTerm}
-          onChange={(e) => setSearchTerm(e.target.value)}
+          type="text" placeholder="Tìm tên dự án..."
+          className="w-full bg-white/50 backdrop-blur-md border border-white/70 rounded-2xl py-3.5 pl-12 pr-4 outline-none focus:bg-white/80 focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 text-slate-900 placeholder-slate-400 transition-all shadow-sm font-medium"
+          value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)}
         />
       </div>
 
-      <div className="bg-zinc-900/50 border border-white/10 rounded-2xl overflow-x-auto">
-        <table className="w-full text-left min-w-[700px]">
-          <thead>
-            <tr className="bg-white/5 border-b border-white/10 text-zinc-400 text-sm uppercase tracking-wider">
-              <th className="px-6 py-4">Tên Dự án / Ngày tạo</th>
-              <th className="px-6 py-4">Tổng tiền (Sau thuế)</th>
-              <th className="px-6 py-4">Trạng thái</th>
-              <th className="px-6 py-4 text-right">Thao tác</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-white/5">
-            {loading ? (
-              <tr><td colSpan={4} className="p-10 text-center text-zinc-500 font-medium animate-pulse">Đang đồng bộ dữ liệu từ Firebase...</td></tr>
-            ) : filteredQuotes.length === 0 ? (
-              <tr><td colSpan={4} className="p-10 text-center text-zinc-500">Chưa có báo giá nào được lưu.</td></tr>
-            ) : filteredQuotes.map((quote) => (
-              <tr key={quote.id} className="hover:bg-white/5 transition-colors group">
-                <td className="px-6 py-4">
-                  <div className="font-bold text-lg text-white">{quote.projectName}</div>
-                  <div className="text-sm text-zinc-500">
-                    {new Date(quote.createdAt).toLocaleDateString("vi-VN", {
-                      day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit"
-                    })}
-                  </div>
-                </td>
-                <td className="px-6 py-4 font-mono text-emerald-400 font-bold text-lg">
-                  {formatCurrency(quote.totalMoney)}
-                </td>
-                <td className="px-6 py-4">
-                  <span className="bg-blue-500/10 text-blue-400 px-3 py-1 rounded-full text-xs font-bold border border-blue-500/20">
-                    {quote.status}
-                  </span>
-                </td>
-                <td className="px-6 py-4 text-right">
-                  <div className="flex justify-end gap-2">
-                    <Link href={`/dashboard/quotes/${quote.id}`} title="Xem báo giá" className="p-2 bg-white/5 hover:bg-white/10 rounded-lg text-zinc-300 transition-all">
-                      <Eye size={18} />
-                    </Link>
-                    <Link href={`/dashboard/quotes/${quote.id}/edit`} title="Sửa báo giá" className="p-2 bg-indigo-500/10 hover:bg-indigo-500/20 rounded-lg text-indigo-400 transition-all">
-                      <Edit size={18} />
-                    </Link>
-                    <button onClick={() => handleDelete(quote.id)} title="Xóa" className="p-2 bg-red-500/10 hover:bg-red-500/20 rounded-lg text-red-400 transition-all">
-                      <Trash2 size={18} />
-                    </button>
-                  </div>
-                </td>
+      <div className="bg-white/60 backdrop-blur-[32px] border border-white/90 rounded-[2rem] overflow-hidden shadow-xl shadow-black/5">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left min-w-[700px] border-collapse">
+            <thead>
+              <tr className="bg-white/40 border-b border-white/60 text-slate-500 text-xs uppercase tracking-widest">
+                <th className="px-6 py-5 font-bold">Tên Dự án / Ngày tạo</th>
+                <th className="px-6 py-5 font-bold">Tổng tiền (Sau thuế)</th>
+                <th className="px-6 py-5 font-bold">Trạng thái</th>
+                <th className="px-6 py-5 font-bold text-right">Thao tác</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody className="divide-y divide-white/60">
+              {loading ? (
+                <tr><td colSpan={4} className="p-12 text-center text-slate-500 font-semibold animate-pulse">Đang đồng bộ dữ liệu...</td></tr>
+              ) : filteredQuotes.length === 0 ? (
+                <tr><td colSpan={4} className="p-12 text-center text-slate-500 font-medium">Chưa có báo giá nào phù hợp.</td></tr>
+              ) : filteredQuotes.map((quote) => (
+                <tr key={quote.id} className="hover:bg-white/60 transition-colors group">
+                  <td className="px-6 py-4">
+                    <div className="font-bold text-lg text-slate-900 group-hover:text-teal-700 transition-colors">{quote.projectName}</div>
+                    <div className="text-sm font-medium text-slate-500 mt-1">
+                      {new Date(quote.createdAt).toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" })}
+                    </div>
+                  </td>
+                  <td className="px-6 py-4 font-mono text-teal-700 font-bold text-lg">{formatCurrency(quote.totalMoney)}</td>
+                  <td className="px-6 py-4">
+                    <span className="bg-sky-500/15 text-sky-700 px-4 py-1.5 rounded-full text-xs font-bold border border-sky-500/20 shadow-sm inline-block">{quote.status}</span>
+                  </td>
+                  <td className="px-6 py-4 text-right">
+                    <div className="flex justify-end gap-2.5">
+                      <Link href={`/dashboard/quotes/${quote.id}`} className="p-2.5 bg-white/50 border border-white/60 hover:bg-white/80 hover:border-slate-300 rounded-xl text-slate-600 hover:text-slate-900 transition-all shadow-sm active:scale-95"><Eye size={18} className="stroke-[2.5]" /></Link>
+                      <Link href={`/dashboard/quotes/${quote.id}/edit`} className="p-2.5 bg-teal-50 border border-teal-100 hover:bg-teal-100 rounded-xl text-teal-600 hover:text-teal-700 transition-all shadow-sm active:scale-95"><Edit size={18} className="stroke-[2.5]" /></Link>
+                      <button onClick={() => handleDelete(quote.id)} className="p-2.5 bg-rose-50 border border-rose-100 hover:bg-rose-100 rounded-xl text-rose-600 hover:text-rose-700 transition-all shadow-sm active:scale-95"><Trash2 size={18} className="stroke-[2.5]" /></button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
   );

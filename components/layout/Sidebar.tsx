@@ -14,7 +14,6 @@ import {
 import { signOut } from "firebase/auth";
 import { auth } from "@/lib/firebase/config";
 
-// ĐÃ THÊM MỤC CÀI ĐẶT VÀO ĐÂY:
 const menuItems = [
   { name: "Tổng quan", href: "/dashboard", icon: LayoutDashboard },
   { name: "Dự án", href: "/dashboard/projects", icon: Briefcase },
@@ -27,48 +26,54 @@ export default function Sidebar() {
   const pathname = usePathname();
 
   return (
-    <aside className="w-64 bg-[#0a0a0a] border-r border-white/5 flex flex-col h-screen sticky top-0 print:hidden">
-      <div className="p-6">
+    // Biến Sidebar thành tấm kính mờ: bg-white/40 và backdrop-blur
+    <aside className="w-[280px] bg-white/40 backdrop-blur-[32px] border-r border-white/60 flex flex-col h-screen sticky top-0 print:hidden shadow-[4px_0_24px_-10px_rgba(0,0,0,0.05)]">
+      
+      {/* Phần Logo */}
+      <div className="p-8 pb-4">
         <div className="flex items-center gap-3 px-2">
-          <div className="w-8 h-8 bg-indigo-600 rounded-lg flex items-center justify-center">
-            <span className="text-white font-bold text-xl">C</span>
+          <div className="w-10 h-10 bg-slate-900 rounded-xl flex items-center justify-center shadow-lg shadow-slate-900/20">
+            <span className="text-white font-bold text-2xl">C</span>
           </div>
-          <span className="text-white font-bold tracking-wider">CHEOLING</span>
+          <span className="text-slate-900 font-extrabold tracking-widest text-lg">CHEOLING</span>
         </div>
       </div>
 
-      <nav className="flex-1 px-4 space-y-2 mt-4">
+      {/* Menu Navigation */}
+      <nav className="flex-1 px-5 space-y-2 mt-6">
         {menuItems.map((item) => {
-          // Xử lý Active state thông minh hơn (để khi vào các trang con như /quotes/123 vẫn sáng menu)
           const isActive = pathname === item.href || (pathname.startsWith(item.href) && item.href !== "/dashboard");
           
           return (
             <Link
               key={item.href}
               href={item.href}
-              className={`flex items-center justify-between px-4 py-3 rounded-xl transition-all group ${
+              className={`flex items-center justify-between px-4 py-3.5 rounded-2xl transition-all duration-300 group ${
                 isActive 
-                  ? "bg-indigo-600/10 text-indigo-400" 
-                  : "text-zinc-500 hover:bg-white/5 hover:text-white"
+                  // Trạng thái Active: Nền kính đục hơn, chữ Xanh Mòng Két đậm, có viền sáng
+                  ? "bg-white/80 text-teal-800 shadow-sm border border-white/90 font-bold" 
+                  // Trạng thái Inactive: Chữ Xám, khi hover thì nền kính mờ hiện lên
+                  : "text-slate-500 font-semibold hover:bg-white/50 hover:text-slate-900 border border-transparent"
               }`}
             >
               <div className="flex items-center gap-3">
-                <item.icon className="w-5 h-5" />
-                <span className="font-medium text-sm">{item.name}</span>
+                <item.icon className={`w-5 h-5 transition-transform group-hover:scale-110 ${isActive ? 'stroke-[2.5]' : ''}`} />
+                <span className="text-sm">{item.name}</span>
               </div>
-              {isActive && <ChevronRight className="w-4 h-4" />}
+              {isActive && <ChevronRight className="w-4 h-4 stroke-[3]" />}
             </Link>
           );
         })}
       </nav>
 
-      <div className="p-4 border-t border-white/5">
+      {/* Nút Đăng Xuất */}
+      <div className="p-5 border-t border-white/50 bg-white/10">
         <button 
           onClick={() => signOut(auth)}
-          className="w-full flex items-center gap-3 px-4 py-3 text-zinc-500 hover:text-red-400 hover:bg-red-400/5 rounded-xl transition-all"
+          className="w-full flex items-center gap-3 px-4 py-3.5 text-slate-500 hover:text-rose-700 hover:bg-white/60 border border-transparent hover:border-white/80 hover:shadow-sm rounded-2xl transition-all font-semibold group"
         >
-          <LogOut className="w-5 h-5" />
-          <span className="font-medium text-sm">Đăng xuất</span>
+          <LogOut className="w-5 h-5 group-hover:-translate-x-1 transition-transform" />
+          <span className="text-sm">Đăng xuất</span>
         </button>
       </div>
     </aside>

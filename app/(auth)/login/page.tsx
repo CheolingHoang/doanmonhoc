@@ -8,12 +8,12 @@ import {
   GoogleAuthProvider 
 } from "firebase/auth";
 import { auth } from "@/lib/firebase/config"; // Đảm bảo đường dẫn này khớp với file config của bạn
-import { Lock, Mail, User, AlertCircle, Loader2 } from "lucide-react";
+import { Lock, User, AlertCircle, Loader2 } from "lucide-react";
 
 export default function LoginPage() {
   const router = useRouter();
   
-  const [identifier, setIdentifier] = useState(""); // Lưu Username hoặc Email
+  const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -26,18 +26,30 @@ export default function LoginPage() {
     setLoading(true);
 
     try {
-      // Trick của Cheoling System: Nếu nhập không có '@', tự động thêm '@cheoling.local'
-      const loginEmail = identifier.includes("@") 
-        ? identifier 
-        : `${identifier}@cheoling.local`;
+      // Đồng bộ đuôi "@space.internal" khớp 100% với file SettingsPage
+      // Thêm .trim().toLowerCase() để tránh lỗi do người dùng gõ hoa/thường hoặc dư dấu cách
+      const cleanIdentifier = identifier.trim().toLowerCase();
+      const loginEmail = cleanIdentifier.includes("@") 
+        ? cleanIdentifier 
+        : `${cleanIdentifier}@space.internal`;
 
-      await signInWithEmailAndPassword(auth, loginEmail, password);
+      // ĐÃ SỬA: Áp dụng kỹ thuật độn mật khẩu (phải khớp 100% với file SettingsPage)
+      const SECRET_SUFFIX = "@Cheoling2024";
+      const finalPassword = password + SECRET_SUFFIX;
+
+      // Truyền mật khẩu đã độn lên Firebase
+      await signInWithEmailAndPassword(auth, loginEmail, finalPassword);
       
       // Chuyển hướng vào trang Dashboard sau khi đăng nhập thành công
       router.push("/dashboard");
     } catch (err: any) {
       console.error("Login error:", err);
-      setError("Tài khoản hoặc mật khẩu không chính xác!");
+      // Bắt lỗi cụ thể để báo cho người dùng
+      if (err.code === 'auth/invalid-credential' || err.code === 'auth/user-not-found' || err.code === 'auth/wrong-password') {
+        setError("Tên đăng nhập hoặc mật khẩu không chính xác!");
+      } else {
+        setError("Lỗi kết nối máy chủ. Vui lòng thử lại!");
+      }
     } finally {
       setLoading(false);
     }
@@ -61,65 +73,72 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#0a0a0a] flex items-center justify-center p-4">
-      <div className="w-full max-w-md bg-white/5 border border-white/10 p-8 rounded-2xl backdrop-blur-md shadow-2xl">
+    // Nền Gradient Deep Luxury
+    <div className="relative min-h-screen flex items-center justify-center p-4 overflow-hidden bg-[linear-gradient(135deg,#D4C5B9_0%,#A2C4C6_50%,#D8C3A5_100%)]">
+      
+      {/* Các khối màu bắt sáng mờ ảo phía sau */}
+      <div className="absolute top-1/4 -right-20 w-[30rem] h-[30rem] bg-amber-500/30 rounded-full blur-[100px] pointer-events-none"></div>
+      <div className="absolute -bottom-32 -left-20 w-[35rem] h-[35rem] bg-teal-600/30 rounded-full blur-[120px] pointer-events-none"></div>
+
+      {/* Khối Liquid Glass (Kính đục sang trọng) */}
+      <div className="relative z-10 w-full max-w-md bg-white/60 backdrop-blur-[32px] border border-white/90 p-8 sm:p-10 rounded-[2.5rem] shadow-[0_25px_50px_-12px_rgba(0,0,0,0.15),inset_0_1px_0_rgba(255,255,255,1)]">
         
         {/* Header */}
         <div className="text-center mb-8">
-          <div className="w-16 h-16 bg-gradient-to-tr from-indigo-500 to-purple-500 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg">
-            <Lock className="text-white w-8 h-8" />
+          <div className="w-16 h-16 bg-slate-900 rounded-2xl flex items-center justify-center mx-auto mb-5 shadow-xl shadow-slate-900/20">
+            <Lock className="text-white w-8 h-8 stroke-[2.5]" />
           </div>
-          <h1 className="text-2xl font-bold text-white tracking-tight">
+          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
             Cheoling System
           </h1>
-          <p className="text-zinc-400 text-sm mt-2">
+          <p className="text-slate-600 text-sm mt-2 font-medium">
             Hệ thống Quản lý Báo giá Xây dựng
           </p>
         </div>
 
         {/* Error Message */}
         {error && (
-          <div className="mb-6 p-4 bg-red-500/10 border border-red-500/20 rounded-xl flex items-center gap-3 text-red-400 text-sm">
-            <AlertCircle className="w-5 h-5 shrink-0" />
-            <p>{error}</p>
+          <div className="mb-6 p-4 bg-rose-50/80 border border-rose-200 rounded-2xl flex items-center gap-3 text-rose-600 text-sm backdrop-blur-sm shadow-sm animate-in fade-in duration-300">
+            <AlertCircle className="w-5 h-5 shrink-0 stroke-[2.5]" />
+            <p className="font-bold">{error}</p>
           </div>
         )}
 
         {/* Login Form */}
         <form onSubmit={handleCredentialLogin} className="space-y-5">
           <div>
-            <label className="block text-zinc-400 text-sm font-medium mb-2">
+            <label className="block text-slate-700 text-sm font-bold mb-2 ml-1">
               Tên đăng nhập hoặc Email
             </label>
             <div className="relative">
               <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                <User className="w-5 h-5 text-zinc-500" />
+                <User className="w-5 h-5 text-slate-400 stroke-[2.5]" />
               </div>
               <input
                 type="text"
                 value={identifier}
                 onChange={(e) => setIdentifier(e.target.value)}
-                placeholder="VD: nhanvien1 hoặc email@gmail.com"
-                className="w-full bg-black/50 border border-white/10 rounded-xl pl-11 pr-4 py-3.5 text-white placeholder-zinc-600 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 outline-none transition-all"
+                placeholder="VD: nhanvien1"
+                className="w-full bg-white/50 border border-white/70 rounded-2xl pl-11 pr-4 py-3.5 text-slate-900 font-bold placeholder-slate-400 focus:bg-white/80 focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 outline-none transition-all shadow-sm"
                 required
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-zinc-400 text-sm font-medium mb-2">
+            <label className="block text-slate-700 text-sm font-bold mb-2 ml-1">
               Mật khẩu
             </label>
             <div className="relative">
               <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                <Lock className="w-5 h-5 text-zinc-500" />
+                <Lock className="w-5 h-5 text-slate-400 stroke-[2.5]" />
               </div>
               <input
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••"
-                className="w-full bg-black/50 border border-white/10 rounded-xl pl-11 pr-4 py-3.5 text-white placeholder-zinc-600 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 outline-none transition-all"
+                placeholder="••••••••"
+                className="w-full bg-white/50 border border-white/70 rounded-2xl pl-11 pr-4 py-3.5 text-slate-900 font-bold placeholder-slate-400 focus:bg-white/80 focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 outline-none transition-all shadow-sm"
                 required
               />
             </div>
@@ -128,7 +147,7 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={loading || googleLoading}
-            className="w-full py-3.5 px-4 bg-indigo-600 hover:bg-indigo-700 disabled:bg-indigo-600/50 text-white rounded-xl font-semibold flex items-center justify-center gap-2 transition-all"
+            className="w-full mt-2 py-4 px-4 bg-slate-900 hover:bg-slate-800 disabled:bg-slate-900/70 text-white rounded-2xl font-bold flex items-center justify-center gap-2 transition-all shadow-lg shadow-slate-900/20 hover:-translate-y-0.5 active:scale-95"
           >
             {loading ? (
               <Loader2 className="w-5 h-5 animate-spin" />
@@ -138,10 +157,10 @@ export default function LoginPage() {
           </button>
         </form>
 
-        <div className="my-6 flex items-center">
-          <div className="flex-1 border-t border-white/10"></div>
-          <span className="px-4 text-sm text-zinc-500">Hoặc</span>
-          <div className="flex-1 border-t border-white/10"></div>
+        <div className="my-7 flex items-center">
+          <div className="flex-1 border-t border-slate-300/60"></div>
+          <span className="px-4 text-sm font-bold text-slate-400">Hoặc</span>
+          <div className="flex-1 border-t border-slate-300/60"></div>
         </div>
 
         {/* Google Login Button */}
@@ -149,10 +168,10 @@ export default function LoginPage() {
           type="button"
           onClick={handleGoogleLogin}
           disabled={loading || googleLoading}
-          className="w-full py-3.5 px-4 bg-white/5 hover:bg-white/10 border border-white/10 text-white rounded-xl font-medium flex items-center justify-center gap-3 transition-all"
+          className="w-full py-4 px-4 bg-white/60 hover:bg-white/90 border border-white/80 text-slate-800 rounded-2xl font-bold flex items-center justify-center gap-3 transition-all shadow-sm active:scale-95"
         >
           {googleLoading ? (
-            <Loader2 className="w-5 h-5 animate-spin text-zinc-400" />
+            <Loader2 className="w-5 h-5 animate-spin text-slate-500" />
           ) : (
             <>
               <svg className="w-5 h-5" viewBox="0 0 24 24">
