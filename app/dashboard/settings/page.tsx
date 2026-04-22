@@ -3,36 +3,43 @@
 import { useState, useEffect } from "react";
 import { 
   User, Shield, Save, Database, Cpu, Users, Plus, X, Lock, 
-  Loader2, Settings, Box, Camera, Bot, Zap, IdCard, Trash2, Search, KeySquare, Pencil, ToggleRight, ToggleLeft
+  Loader2, Settings, Box, Trash2, Search, KeySquare, Pencil, 
+  ToggleRight, ToggleLeft, Receipt, Briefcase, FileText, Wrench, Bell, IdCard
 } from "lucide-react";
 import { collection, onSnapshot, addDoc, serverTimestamp, deleteDoc, doc, query, where, getDocs, updateDoc } from "firebase/firestore";
 import { getAuth, createUserWithEmailAndPassword, onAuthStateChanged } from "firebase/auth"; 
 import { initializeApp, getApp } from "firebase/app"; 
 import { db } from "@/lib/firebase/config";
 
-const ICON_MAP: Record<string, any> = { Box, Camera, Bot, Settings, Users, Database, Shield, Zap };
+// BẢN ĐỒ ICON ĐỂ RENDER ĐỘNG TỪ CHUỖI STRING
+const ICON_MAP: Record<string, any> = { Box, FileText, Receipt, Bell, Database, Users, Shield, Briefcase };
 
+// DANH SÁCH TÍNH NĂNG CHUẨN CỦA HỆ THỐNG CHEOLING
 const DEFAULT_MODULES = [
   {
-    id: "rental_workspace", name: "Rental Workspace", icon: "Box",
+    id: "core_management", name: "Dự án & Tổng quan", icon: "Box",
     pages: [
-      { id: "/dashboard/overview", name: "Tổng quan Rental" },
-      { id: "/dashboard/rentals", name: "Quản lý Lệnh thuê" },
-      { id: "/dashboard/equipment", name: "Kho thiết bị" },
-      { id: "/dashboard/customers", name: "Dữ liệu Khách hàng" },
-      { id: "/dashboard/ai-settings", name: "Cấu hình AI Core" },
+      { id: "/dashboard", name: "Tổng quan (Dashboard)" },
+      { id: "/dashboard/projects", name: "Quản lý Dự án" },
     ]
   },
   {
-    id: "client_proofing", name: "Client Proofing", icon: "Camera",
+    id: "quote_system", name: "Hệ thống Báo giá", icon: "FileText",
     pages: [
-      { id: "/dashboard/customers", name: "Dữ liệu Khách hàng" },
-      { id: "/dashboard/project", name: "Dự án Duyệt ảnh" },
+      { id: "/dashboard/quotes", name: "Quản lý Báo giá" }
     ]
   },
   {
-    id: "automation_bot", name: "Automation Core", icon: "Bot",
-    pages: [{ id: "/dashboard/cfs-bot", name: "Bot Duyệt CFS" }]
+    id: "finance_system", name: "Tài chính & Kế toán", icon: "Receipt",
+    pages: [
+      { id: "/dashboard/accounting", name: "Ngân sách & Hóa đơn" }
+    ]
+  },
+  {
+    id: "approval_system", name: "Trung tâm Phê duyệt", icon: "Bell",
+    pages: [
+      { id: "/dashboard/notifications", name: "Xử lý Phê duyệt" }
+    ]
   }
 ];
 
@@ -50,12 +57,12 @@ export default function SettingsPage() {
   
   const [formData, setFormData] = useState({
     id: "",
-    authUid: "", // QUAN TRỌNG: Lưu UID của Firebase Auth
+    authUid: "", 
     username: "", 
     fullName: "", 
     password: "", 
-    role: "Nhân viên",
-    allowedPages: ["/dashboard/overview"] as string[]
+    role: "TECHNICAL", // Mặc định là Kỹ thuật viên
+    allowedPages: ["/dashboard"] as string[]
   });
 
   const SECRET_SUFFIX = "@Cheoling2024";
@@ -64,11 +71,11 @@ export default function SettingsPage() {
     const auth = getAuth();
     const unsub = onAuthStateChanged(auth, async (user) => {
       if (user?.email) {
-        const q = query(collection(db, "app_users"), where("email", "==", user.email));
+        const q = query(collection(db, "users"), where("email", "==", user.email));
         const snap = await getDocs(q);
         if (!snap.empty) {
           const u = snap.docs[0].data();
-          setHasPermission(u.role === "Admin" || u.allowedPages?.includes("/dashboard/settings"));
+          setHasPermission(u.role === "ADMIN" || u.allowedPages?.includes("/dashboard/settings"));
         } else { setHasPermission(true); } 
       } else { setHasPermission(false); }
     });
@@ -77,8 +84,8 @@ export default function SettingsPage() {
 
   useEffect(() => {
     if (hasPermission !== true) return;
-    const unsubUsers = onSnapshot(collection(db, "app_users"), (snap) => {
-      setUsers(snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a:any) => a.role === 'Admin' ? -1 : 1));
+    const unsubUsers = onSnapshot(collection(db, "users"), (snap) => {
+      setUsers(snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a:any) => a.role === 'ADMIN' ? -1 : 1));
     });
     const unsubModules = onSnapshot(doc(db, "system_configs", "permission_modules"), (d) => {
       const groups = d.exists() ? d.data().groups : DEFAULT_MODULES;
@@ -106,38 +113,29 @@ export default function SettingsPage() {
       if (modalMode === "add") {
         if (!formData.password) throw new Error("Vui lòng nhập mật khẩu!");
         const email = formData.username.trim().toLowerCase() + "@space.internal";
-        
-        // ĐỘN MẬT KHẨU LÚC TẠO MỚI
         const finalPassword = formData.password + SECRET_SUFFIX;
         
-        // 1. Tạo Auth User bằng Secondary App
         const primaryApp = getApp();
         const secondaryApp = initializeApp(primaryApp.options, "Secondary");
         const secondaryAuth = getAuth(secondaryApp);
         
         const userCred = await createUserWithEmailAndPassword(secondaryAuth, email, finalPassword);
         
-        // 2. Lưu vào Firestore kèm authUid
-        await addDoc(collection(db, "app_users"), {
-          authUid: userCred.user.uid, // BẮT BUỘC CÓ DÒNG NÀY ĐỂ SAU NÀY QUẢN LÝ
+        await addDoc(collection(db, "users"), {
+          authUid: userCred.user.uid, 
           displayUsername: formData.username,
           fullName: formData.fullName,
           email, 
           role: formData.role,
-          allowedPages: formData.role === "Admin" ? allPages : formData.allowedPages,
+          allowedPages: formData.role === "ADMIN" ? allPages : formData.allowedPages,
           createdAt: serverTimestamp()
         });
         
         await secondaryAuth.signOut();
       } else {
-        // CẬP NHẬT TÀI KHOẢN
-        // Nếu có nhập mật khẩu mới, gọi API để cập nhật Auth
         if (formData.password.trim() !== "") {
           if (!formData.authUid) throw new Error("Dữ liệu cũ không có Auth UID. Không thể đổi mật khẩu.");
-          
-          // ĐỘN MẬT KHẨU LÚC ĐỔI PASS MỚI
           const finalPassword = formData.password + SECRET_SUFFIX;
-
           const res = await fetch('/api/admin/users', {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
@@ -147,11 +145,10 @@ export default function SettingsPage() {
           if (!res.ok) throw new Error(data.error || "Lỗi đổi mật khẩu Auth");
         }
 
-        // Cập nhật thông tin trên Firestore
-        await updateDoc(doc(db, "app_users", formData.id), {
+        await updateDoc(doc(db, "users", formData.id), {
           fullName: formData.fullName,
           role: formData.role,
-          allowedPages: formData.role === "Admin" ? allPages : formData.allowedPages
+          allowedPages: formData.role === "ADMIN" ? allPages : formData.allowedPages
         });
       }
       setIsDrawerOpen(false);
@@ -163,7 +160,6 @@ export default function SettingsPage() {
   const handleDeleteUser = async (u: any) => {
     if(!confirm(`Xác nhận xóa tài khoản: ${u.displayUsername}? Toàn bộ dữ liệu Auth sẽ bị xóa.`)) return;
     try {
-      // 1. Xóa trong Firebase Auth thông qua API
       if (u.authUid) {
         const res = await fetch('/api/admin/users', {
           method: 'DELETE',
@@ -175,9 +171,7 @@ export default function SettingsPage() {
           throw new Error(data.error || "Lỗi xóa Auth User");
         }
       }
-      
-      // 2. Xóa document trong Firestore
-      await deleteDoc(doc(db, "app_users", u.id));
+      await deleteDoc(doc(db, "users", u.id));
       alert("Xóa tài khoản thành công!");
     } catch (error: any) {
       console.error(error);
@@ -191,163 +185,180 @@ export default function SettingsPage() {
   );
 
   if (hasPermission === null) return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center">
-      <div className="bg-white/60 backdrop-blur-xl px-8 py-6 rounded-3xl shadow-xl flex items-center gap-3 text-slate-800 font-bold border border-white/60">
-        <Loader2 className="w-6 h-6 animate-spin text-teal-600" /> Xác thực phân quyền...
+    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-gray-50">
+      <div className="bg-white px-8 py-6 rounded-2xl shadow-sm flex items-center gap-3 text-gray-900 font-bold border border-gray-100">
+        <Loader2 className="w-6 h-6 animate-spin text-orange-500" /> Xác thực phân quyền...
       </div>
     </div>
   );
 
   return (
-    <div className="relative z-10 p-4 md:p-8 max-w-7xl mx-auto space-y-6 md:space-y-8 font-sans">
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-        <div>
-          <h1 className="text-3xl font-bold text-slate-900 tracking-tight">Cài đặt Hệ thống</h1>
-          <p className="text-slate-600 mt-1 font-medium">Quản lý định danh nhân sự sạch (Username & Password).</p>
-        </div>
-        <div className="flex flex-wrap gap-3 w-full md:w-auto">
-          <div className="relative flex-1 md:w-64">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 w-5 h-5" />
-            <input 
-              value={searchTerm} onChange={e => setSearchTerm(e.target.value)} placeholder="Tìm nhân sự..." 
-              className="w-full bg-white/50 backdrop-blur-md border border-white/70 rounded-2xl py-3.5 pl-12 pr-4 outline-none focus:bg-white/80 focus:border-teal-500 text-slate-900 placeholder-slate-400 shadow-sm font-medium" 
-            />
+    <div className="min-h-screen bg-gray-50 text-gray-900 selection:bg-orange-100 selection:text-orange-900 relative z-10 p-4 md:p-8 font-sans">
+      <div className="max-w-7xl mx-auto space-y-6 md:space-y-8">
+        
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+          <div>
+            <h1 className="text-2xl md:text-3xl font-bold text-gray-900 tracking-tight">Cài đặt Hệ thống</h1>
+            <p className="text-gray-500 mt-1.5 font-medium text-sm">Quản lý định danh nhân sự, chức vụ và phân quyền truy cập.</p>
           </div>
-          <button 
-            onClick={() => { setModalMode("add"); setFormData({id:"", authUid:"", username:"", fullName:"", password:"", role:"Nhân viên", allowedPages:[]}); setIsDrawerOpen(true); }}
-            className="flex items-center gap-2 bg-slate-900 hover:bg-slate-800 text-white px-6 py-3.5 rounded-2xl font-bold transition-all shadow-xl active:scale-95 whitespace-nowrap"
-          >
-            <Plus size={18} className="stroke-[2.5]" /> Cấp quyền mới
-          </button>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-        <div className="lg:col-span-3 space-y-2">
-          {[{ id: "accounts", label: "Quản lý Định danh", icon: Users }, { id: "api", label: "Cấu hình API", icon: Cpu }, { id: "security", label: "Lõi bảo mật", icon: Shield }].map(tab => (
-            <button key={tab.id} onClick={() => setActiveTab(tab.id)}
-              className={`w-full flex items-center justify-between px-5 py-4 rounded-2xl transition-all font-bold ${activeTab === tab.id ? 'bg-white/80 border border-white text-teal-700 shadow-md' : 'bg-white/30 text-slate-600 hover:bg-white/50'}`}>
-              <div className="flex items-center gap-3"><tab.icon size={18} /> {tab.label}</div>
+          <div className="flex flex-wrap gap-3 w-full md:w-auto">
+            <div className="relative flex-1 md:w-[280px]">
+              <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 w-4.5 h-4.5" />
+              <input 
+                value={searchTerm} onChange={e => setSearchTerm(e.target.value)} placeholder="Tìm nhân sự..." 
+                className="w-full bg-white border border-gray-200 rounded-lg py-2.5 pl-11 pr-4 outline-none focus:border-orange-500 focus:ring-4 focus:ring-orange-500/10 text-sm text-gray-900 placeholder-gray-400 shadow-sm transition-all font-medium" 
+              />
+            </div>
+            <button 
+              onClick={() => { setModalMode("add"); setFormData({id:"", authUid:"", username:"", fullName:"", password:"", role:"TECHNICAL", allowedPages:[]}); setIsDrawerOpen(true); }}
+              className="flex items-center gap-2 bg-orange-500 hover:bg-orange-600 text-white px-5 py-2.5 rounded-lg font-medium transition-all shadow-sm shadow-orange-500/20 active:scale-95 text-sm"
+            >
+              <Plus size={18} strokeWidth={2.5} /> Cấp quyền mới
             </button>
-          ))}
+          </div>
         </div>
 
-        <div className="lg:col-span-9">
-          {activeTab === "accounts" ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {filteredUsers.map(u => (
-                <div key={u.id} className="group bg-white/60 backdrop-blur-xl border border-white/90 p-6 rounded-[2rem] hover:bg-white/80 transition-all shadow-sm">
-                  <div className="flex justify-between items-start">
-                    <div className="flex items-center gap-4">
-                      <div className={`w-14 h-14 rounded-2xl flex items-center justify-center font-bold text-xl ${u.role === 'Admin' ? 'bg-slate-900 text-white' : 'bg-white border border-slate-200 text-slate-700'}`}>
-                        {u.displayUsername?.substring(0, 2).toUpperCase()}
-                      </div>
-                      <div>
-                        <h3 className="text-lg font-bold text-slate-900 tracking-tight">{u.fullName || u.displayUsername}</h3>
-                        <div className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold mt-1.5 border ${u.role === 'Admin' ? 'bg-rose-50 text-rose-700 border-rose-100' : 'bg-slate-100 text-slate-600 border-slate-200'}`}>
-                          {u.role === 'Admin' ? <Shield size={12} /> : <User size={12} />} {u.role}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+          
+          <div className="lg:col-span-3 space-y-2">
+            {[{ id: "accounts", label: "Quản lý Định danh", icon: Users }, { id: "api", label: "Cấu hình API", icon: Cpu }, { id: "security", label: "Lõi bảo mật", icon: Shield }].map(tab => (
+              <button key={tab.id} onClick={() => setActiveTab(tab.id)}
+                className={`w-full flex items-center justify-between px-5 py-3.5 rounded-lg transition-all font-semibold text-sm ${activeTab === tab.id ? 'bg-white border border-gray-200 text-orange-600 shadow-sm' : 'bg-transparent text-gray-500 hover:bg-gray-200/50 hover:text-gray-900 border border-transparent'}`}>
+                <div className="flex items-center gap-3"><tab.icon size={18} /> {tab.label}</div>
+              </button>
+            ))}
+          </div>
+
+          <div className="lg:col-span-9">
+            {activeTab === "accounts" ? (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {filteredUsers.map(u => (
+                  <div key={u.id} className="group bg-white border border-gray-200 p-6 rounded-2xl hover:border-gray-300 transition-all shadow-sm">
+                    <div className="flex justify-between items-start">
+                      <div className="flex items-center gap-4">
+                        <div className={`w-12 h-12 rounded-xl flex items-center justify-center font-bold text-lg border ${u.role === 'ADMIN' || u.role === 'DIRECTOR' ? 'bg-gray-900 text-white border-gray-900' : 'bg-gray-50 border-gray-200 text-gray-600'}`}>
+                          {u.displayUsername?.substring(0, 2).toUpperCase()}
+                        </div>
+                        <div>
+                          <h3 className="text-base font-bold text-gray-900 tracking-tight">{u.fullName || u.displayUsername}</h3>
+                          <div className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[10px] uppercase tracking-wider font-bold mt-1.5 border ${
+                            u.role === 'ADMIN' ? 'bg-rose-50 text-rose-700 border-rose-200' : 
+                            u.role === 'DIRECTOR' ? 'bg-purple-50 text-purple-700 border-purple-200' : 
+                            u.role === 'ACCOUNTANT' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 
+                            'bg-gray-100 text-gray-600 border-gray-200'
+                          }`}>
+                            {u.role === 'ADMIN' ? <Shield size={12} /> : 
+                             u.role === 'DIRECTOR' ? <Briefcase size={12} /> : 
+                             u.role === 'ACCOUNTANT' ? <Receipt size={12} /> : <Wrench size={12} />} 
+                            {u.role}
+                          </div>
                         </div>
                       </div>
-                    </div>
-                    <div className="flex gap-1.5">
-                      <button onClick={() => { setModalMode("edit"); setFormData({id:u.id, authUid:u.authUid, username:u.displayUsername, fullName:u.fullName, password:"", role:u.role, allowedPages:u.allowedPages||[]}); setIsDrawerOpen(true); }}
-                        className="p-2.5 bg-white border border-slate-200 hover:bg-teal-50 hover:text-teal-700 rounded-xl transition-all active:scale-95"><Pencil size={16} /></button>
-                      {u.role !== 'Admin' && (
-                        <button onClick={() => handleDeleteUser(u)}
-                          className="p-2.5 bg-white border border-slate-200 hover:bg-rose-50 hover:text-rose-700 rounded-xl transition-all active:scale-95"><Trash2 size={16} /></button>
-                      )}
+                      <div className="flex gap-1.5">
+                        <button onClick={() => { setModalMode("edit"); setFormData({id:u.id, authUid:u.authUid, username:u.displayUsername, fullName:u.fullName, password:"", role:u.role, allowedPages:u.allowedPages||[]}); setIsDrawerOpen(true); }}
+                          className="p-2.5 bg-white border border-gray-200 hover:bg-gray-50 text-gray-500 hover:text-gray-900 rounded-lg transition-colors active:scale-95"><Pencil size={16} /></button>
+                        {u.role !== 'ADMIN' && (
+                          <button onClick={() => handleDeleteUser(u)}
+                            className="p-2.5 bg-white border border-gray-200 hover:bg-red-50 text-gray-500 hover:text-red-600 hover:border-red-200 rounded-lg transition-colors active:scale-95"><Trash2 size={16} /></button>
+                        )}
+                      </div>
                     </div>
                   </div>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div className="h-[400px] border border-white/60 bg-white/40 backdrop-blur-md rounded-[2rem] flex flex-col items-center justify-center text-slate-500">
-              <Settings size={40} className="mb-4 animate-spin-slow text-teal-600/50" />
-              <p className="text-sm font-bold">Chức năng đang được cập nhật...</p>
-            </div>
-          )}
+                ))}
+              </div>
+            ) : (
+              <div className="h-[400px] border border-gray-200 bg-white rounded-2xl flex flex-col items-center justify-center text-gray-400 shadow-sm">
+                <Settings size={40} className="mb-4 animate-spin-slow text-gray-300" />
+                <p className="text-sm font-semibold">Chức năng đang được cập nhật...</p>
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
       {isDrawerOpen && (
         <div className="fixed inset-0 z-[100] flex justify-end">
-          <div className="absolute inset-0 bg-slate-900/20 backdrop-blur-sm" onClick={() => setIsDrawerOpen(false)} />
-          <div className="relative w-full max-w-[450px] bg-white/90 backdrop-blur-2xl shadow-xl h-full flex flex-col animate-in slide-in-from-right border-l border-white/50">
-            <div className="p-6 border-b border-slate-200/60 flex justify-between items-center bg-white/50">
-              <h2 className="text-xl font-bold text-slate-900">{modalMode === 'add' ? 'Cấp quyền mới' : 'Chỉnh sửa'}</h2>
-              <button onClick={() => setIsDrawerOpen(false)} className="w-10 h-10 flex items-center justify-center rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 active:scale-95"><X size={18} /></button>
+          <div className="absolute inset-0 bg-gray-900/40 backdrop-blur-sm transition-opacity" onClick={() => setIsDrawerOpen(false)} />
+          <div className="relative w-full max-w-[450px] bg-white shadow-2xl h-full flex flex-col animate-in slide-in-from-right duration-300">
+            <div className="p-6 border-b border-gray-100 flex justify-between items-center bg-white">
+              <h2 className="text-lg font-bold text-gray-900 tracking-tight">{modalMode === 'add' ? 'Cấp quyền mới' : 'Chỉnh sửa tài khoản'}</h2>
+              <button onClick={() => setIsDrawerOpen(false)} className="w-9 h-9 flex items-center justify-center rounded-full bg-gray-50 hover:bg-gray-100 text-gray-500 active:scale-95 transition-colors"><X size={18} /></button>
             </div>
 
-            <form id="identityForm" onSubmit={handleSubmit} className="p-6 overflow-y-auto flex-1 space-y-6">
+            <form id="identityForm" onSubmit={handleSubmit} className="p-6 overflow-y-auto flex-1 space-y-6 hide-scrollbar">
               <div className="space-y-4">
-                <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-slate-700 ml-1">Tên đăng nhập (Username)</label>
+                <div>
+                  <label className="text-sm font-semibold text-gray-700 block mb-2">Tên đăng nhập (Username) *</label>
                   <div className="relative">
-                    <KeySquare className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
+                    <KeySquare className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
                     <input required type="text" value={formData.username} onChange={e => setFormData({...formData, username: e.target.value})} disabled={modalMode === 'edit'}
-                      className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-12 pr-4 py-3 outline-none focus:bg-white focus:border-teal-500 font-bold text-slate-900 disabled:opacity-60" />
+                      className="w-full bg-white border border-gray-200 rounded-lg pl-10 pr-4 py-2.5 text-sm outline-none focus:border-orange-500 focus:ring-4 focus:ring-orange-500/10 font-semibold text-gray-900 disabled:bg-gray-50 disabled:text-gray-500 transition-all" />
                   </div>
                 </div>
 
-                <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-slate-700 ml-1">Tên hiển thị</label>
+                <div>
+                  <label className="text-sm font-semibold text-gray-700 block mb-2">Tên hiển thị *</label>
                   <div className="relative">
-                    <IdCard className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
-                    <input type="text" value={formData.fullName} onChange={e => setFormData({...formData, fullName: e.target.value})}
-                      className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-12 pr-4 py-3 outline-none focus:bg-white focus:border-teal-500 font-bold text-slate-900" />
+                    <IdCard className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
+                    <input type="text" value={formData.fullName} onChange={e => setFormData({...formData, fullName: e.target.value})} required
+                      className="w-full bg-white border border-gray-200 rounded-lg pl-10 pr-4 py-2.5 text-sm outline-none focus:border-orange-500 focus:ring-4 focus:ring-orange-500/10 font-semibold text-gray-900 transition-all" />
                   </div>
                 </div>
 
-                <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-slate-700 ml-1">
-                    {modalMode === 'add' ? 'Mật khẩu (Passcode)' : 'Mật khẩu mới (Để trống nếu không đổi)'}
+                <div>
+                  <label className="text-sm font-semibold text-gray-700 block mb-2">
+                    {modalMode === 'add' ? 'Mật khẩu truy cập *' : 'Mật khẩu mới (Để trống nếu không đổi)'}
                   </label>
                   <div className="relative">
-                    <Lock className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
+                    <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
                     <input 
                       required={modalMode === 'add'} 
                       type="text" 
                       value={formData.password} 
                       onChange={e => setFormData({...formData, password: e.target.value})}
                       placeholder={modalMode === 'edit' ? "••••••••" : ""}
-                      className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-12 pr-4 py-3 outline-none focus:bg-white focus:border-teal-500 font-bold text-slate-900" 
+                      className="w-full bg-white border border-gray-200 rounded-lg pl-10 pr-4 py-2.5 text-sm outline-none focus:border-orange-500 focus:ring-4 focus:ring-orange-500/10 font-semibold text-gray-900 transition-all" 
                     />
                   </div>
                 </div>
               </div>
 
               <div className="space-y-3">
-                <label className="text-xs font-bold text-slate-700 ml-1">Cấp độ truy cập</label>
+                <label className="text-sm font-semibold text-gray-700 block mb-2">Chức vụ & Vai trò</label>
                 <div className="grid grid-cols-2 gap-3">
-                  {[{ id: "Admin", label: "Quản trị viên", icon: Shield }, { id: "Nhân viên", label: "Nhân viên", icon: User }].map(role => (
-                    <button key={role.id} type="button" onClick={() => setFormData({...formData, role: role.id})}
-                      className={`flex flex-col items-center gap-2 p-4 rounded-xl border-2 transition-all ${formData.role === role.id ? 'bg-teal-50 border-teal-500 text-teal-700 shadow-sm' : 'bg-white border-slate-200 text-slate-500 hover:border-slate-300'}`}>
-                      <role.icon size={24} />
-                      <p className="text-sm font-bold">{role.label}</p>
+                {[
+                  { id: "ADMIN", label: "Admin", icon: Shield }, 
+                  { id: "DIRECTOR", label: "Giám đốc", icon: Briefcase },
+                  { id: "ACCOUNTANT", label: "Kế toán", icon: Receipt },
+                  { id: "TECHNICAL", label: "Kỹ thuật", icon: Wrench }
+                ].map(role => (                   
+                  <button key={role.id} type="button" onClick={() => setFormData({...formData, role: role.id})}
+                      className={`flex flex-col items-center gap-2 p-4 rounded-xl border-2 transition-all ${formData.role === role.id ? 'bg-orange-50 border-orange-500 text-orange-600 shadow-sm' : 'bg-white border-gray-200 text-gray-500 hover:border-gray-300 hover:bg-gray-50'}`}>
+                      <role.icon size={22} strokeWidth={2.5} />
+                      <p className="text-xs font-bold tracking-wide">{role.label}</p>
                     </button>
                   ))}
                 </div>
               </div>
 
-              {formData.role === "Nhân viên" && (
-                <div className="space-y-4 pt-4 border-t border-slate-200/60">
-                  <label className="text-xs font-bold text-slate-700 ml-1">Chọn phân vùng</label>
+             {formData.role !== "ADMIN" && formData.role !== "DIRECTOR" && (
+                <div className="space-y-4 pt-6 border-t border-gray-100">
+                  <label className="text-sm font-semibold text-gray-700 block mb-2">Phân vùng cho phép truy cập</label>
                   {permissionGroups.map((group, idx) => {
                     const GIcon = ICON_MAP[group.icon] || Box;
                     return (
-                      <div key={idx} className="bg-slate-50 border border-slate-200 rounded-2xl p-4">
-                        <div className="flex items-center gap-2 text-slate-800 font-bold text-sm mb-3">
-                          <GIcon size={16} className="text-teal-600" /> {group.name}
+                      <div key={idx} className="bg-gray-50 border border-gray-200 rounded-xl p-4">
+                        <div className="flex items-center gap-2 text-gray-900 font-bold text-sm mb-3">
+                          <GIcon size={16} className="text-orange-500" /> {group.name}
                         </div>
                         <div className="space-y-2">
                           {group.pages.map((page: any) => {
                             const active = formData.allowedPages.includes(page.id);
                             return (
                               <button key={page.id} type="button" onClick={() => handleTogglePage(page.id)}
-                                className={`w-full flex items-center justify-between p-3 rounded-xl transition-all border ${active ? 'bg-white border-teal-200 shadow-sm text-teal-700' : 'bg-transparent border-transparent text-slate-600'}`}>
-                                <span className="text-sm font-bold">{page.name}</span>
-                                {active ? <ToggleRight size={24} className="text-teal-600" /> : <ToggleLeft size={24} className="text-slate-400" />}
+                                className={`w-full flex items-center justify-between p-3 rounded-lg transition-all border ${active ? 'bg-white border-orange-200 shadow-sm text-orange-600' : 'bg-transparent border-transparent text-gray-500 hover:bg-gray-200/50'}`}>
+                                <span className="text-sm font-semibold">{page.name}</span>
+                                {active ? <ToggleRight size={22} className="text-orange-500" /> : <ToggleLeft size={22} className="text-gray-400" />}
                               </button>
                             );
                           })}
@@ -359,12 +370,12 @@ export default function SettingsPage() {
               )}
             </form>
 
-            <div className="p-6 border-t border-slate-200/60 bg-slate-50/80">
-              {modalError && <p className="text-xs text-rose-600 font-bold mb-3">⚠️ {modalError}</p>}
+            <div className="p-6 border-t border-gray-100 bg-gray-50">
+              {modalError && <p className="text-xs text-red-600 font-bold mb-3">⚠️ {modalError}</p>}
               <div className="flex gap-3">
-                <button type="button" onClick={() => setIsDrawerOpen(false)} className="flex-1 bg-white border border-slate-300 text-slate-700 py-3.5 rounded-xl font-bold active:scale-95 shadow-sm">Hủy</button>
-                <button type="submit" form="identityForm" disabled={isSaving} className="flex-1 bg-slate-900 hover:bg-slate-800 text-white py-3.5 rounded-xl font-bold flex items-center justify-center gap-2 active:scale-95 shadow-lg">
-                  {isSaving ? <Loader2 size={18} className="animate-spin" /> : <Save size={18} />} Lưu thiết lập
+                <button type="button" onClick={() => setIsDrawerOpen(false)} className="flex-1 bg-white border border-gray-200 text-gray-700 py-3 rounded-lg font-semibold text-sm active:scale-95 shadow-sm hover:bg-gray-50 transition-colors">Hủy</button>
+                <button type="submit" form="identityForm" disabled={isSaving} className="flex-1 bg-gray-900 hover:bg-gray-800 text-white py-3 rounded-lg font-semibold text-sm flex items-center justify-center gap-2 active:scale-95 shadow-sm transition-colors disabled:opacity-70">
+                  {isSaving ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />} Lưu thiết lập
                 </button>
               </div>
             </div>
@@ -373,7 +384,9 @@ export default function SettingsPage() {
       )}
       
       <style dangerouslySetInnerHTML={{ __html: `
-        .animate-spin-slow { animation: spin 8s linear infinite; }
+        .animate-spin-slow { animation: spin 4s linear infinite; }
+        .hide-scrollbar::-webkit-scrollbar { display: none; }
+        .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
         @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
       ` }} />
     </div>

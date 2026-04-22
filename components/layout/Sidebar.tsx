@@ -1,81 +1,123 @@
 "use client";
 
+import { useState, useEffect } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { 
-  LayoutDashboard, 
-  Briefcase, 
-  FileText, 
-  Database, 
-  Settings, 
-  LogOut,
-  ChevronRight
+  LayoutDashboard, Briefcase, FileText, Wallet, 
+  Settings, LogOut, Users, Bell, Building2
 } from "lucide-react";
+import { auth, db } from "@/lib/firebase/config";
 import { signOut } from "firebase/auth";
-import { auth } from "@/lib/firebase/config";
+import { collection, query, where, onSnapshot } from "firebase/firestore";
+import { usePermissions } from "@/hooks/usePermissions";
 
-const menuItems = [
-  { name: "Tổng quan", href: "/dashboard", icon: LayoutDashboard },
-  { name: "Dự án", href: "/dashboard/projects", icon: Briefcase },
-  { name: "Báo giá", href: "/dashboard/quotes", icon: FileText },
-  { name: "Vật tư & Định mức", href: "/dashboard/resources", icon: Database },
-  { name: "Cài đặt hệ thống", href: "/dashboard/settings", icon: Settings },
+const MENU_CONFIG = [
+  { id: "/dashboard", name: "Tổng quan", icon: LayoutDashboard },
+  { id: "/dashboard/customers", name: "Khách hàng", icon: Users },
+  { id: "/dashboard/projects", name: "Dự án", icon: Briefcase },
+  { id: "/dashboard/quotes", name: "Báo giá", icon: FileText },
+  { id: "/dashboard/accounting", name: "Kế toán", icon: Wallet },
+  { id: "/dashboard/notifications", name: "Thông báo", icon: Bell },
+  { id: "/dashboard/settings", name: "Cài đặt", icon: Settings },
 ];
 
 export default function Sidebar() {
   const pathname = usePathname();
+  const router = useRouter();
+  
+  const { userRole, allowedPages, isLoading } = usePermissions();
+  const [pendingCount, setPendingCount] = useState(0);
+
+  const isAdmin = userRole?.toUpperCase() === "ADMIN";
+  const isAdminOrDirector = isAdmin || userRole?.toUpperCase() === "DIRECTOR";
+
+  useEffect(() => {
+    if (!isAdminOrDirector) return;
+    
+    const q = query(collection(db, "approvals"), where("status", "==", "PENDING"));
+    const unsubscribe = onSnapshot(q, (snap) => {
+      setPendingCount(snap.size);
+    });
+
+    return () => unsubscribe();
+  }, [isAdminOrDirector]);
+
+  const handleLogout = async () => {
+    try {
+      await signOut(auth);
+      document.cookie = "session=; path=/; max-age=0";
+      router.push("/login");
+    } catch (error) {
+      console.error("Lỗi khi đăng xuất:", error);
+    }
+  };
 
   return (
-    // Biến Sidebar thành tấm kính mờ: bg-white/40 và backdrop-blur
-    <aside className="w-[280px] bg-white/40 backdrop-blur-[32px] border-r border-white/60 flex flex-col h-screen sticky top-0 print:hidden shadow-[4px_0_24px_-10px_rgba(0,0,0,0.05)]">
+    <aside className="hidden md:flex flex-none w-[260px] bg-white border-r border-gray-100 flex-col h-screen sticky top-0 z-50">
       
-      {/* Phần Logo */}
-      <div className="p-8 pb-4">
-        <div className="flex items-center gap-3 px-2">
-          <div className="w-10 h-10 bg-slate-900 rounded-xl flex items-center justify-center shadow-lg shadow-slate-900/20">
-            <span className="text-white font-bold text-2xl">C</span>
+      <div className="p-6 pb-4">
+        <div className="flex items-center gap-3.5">
+          <div className="w-10 h-10 bg-gradient-to-tr from-orange-600 to-orange-400 rounded-xl flex items-center justify-center shadow-sm shadow-orange-500/20">
+            <Building2 className="text-white w-5 h-5 stroke-[1.5]" />
           </div>
-          <span className="text-slate-900 font-extrabold tracking-widest text-lg">CHEOLING</span>
+          <div className="flex flex-col">
+            <span className="text-gray-900 font-bold tracking-tight text-lg leading-none">
+              Tecton
+            </span>
+            <span className="text-gray-400 font-medium text-[11px] uppercase tracking-wider mt-1">
+              System
+            </span>
+          </div>
         </div>
       </div>
 
-      {/* Menu Navigation */}
-      <nav className="flex-1 px-5 space-y-2 mt-6">
-        {menuItems.map((item) => {
-          const isActive = pathname === item.href || (pathname.startsWith(item.href) && item.href !== "/dashboard");
-          
+      <nav className="flex-1 px-4 space-y-1.5 mt-4 overflow-y-auto hide-scrollbar">
+        {!isLoading && MENU_CONFIG.map((item) => {
+          const isAllowed = isAdmin || allowedPages.includes(item.id) || (item.id === "/dashboard/notifications" && isAdminOrDirector);
+          const isActive = pathname === item.id || (pathname.startsWith(item.id) && item.id !== "/dashboard");
+
+          if (!isAllowed) return null;
+
           return (
-            <Link
-              key={item.href}
-              href={item.href}
-              className={`flex items-center justify-between px-4 py-3.5 rounded-2xl transition-all duration-300 group ${
+            <Link key={item.id} href={item.id}
+              className={`flex items-center gap-3.5 px-3.5 py-3 rounded-xl transition-all duration-200 group ${
                 isActive 
-                  // Trạng thái Active: Nền kính đục hơn, chữ Xanh Mòng Két đậm, có viền sáng
-                  ? "bg-white/80 text-teal-800 shadow-sm border border-white/90 font-bold" 
-                  // Trạng thái Inactive: Chữ Xám, khi hover thì nền kính mờ hiện lên
-                  : "text-slate-500 font-semibold hover:bg-white/50 hover:text-slate-900 border border-transparent"
+                  ? "bg-orange-50/80 text-orange-600 font-semibold" 
+                  : "text-gray-600 font-medium hover:bg-gray-50 hover:text-gray-900"
               }`}
             >
-              <div className="flex items-center gap-3">
-                <item.icon className={`w-5 h-5 transition-transform group-hover:scale-110 ${isActive ? 'stroke-[2.5]' : ''}`} />
-                <span className="text-sm">{item.name}</span>
-              </div>
-              {isActive && <ChevronRight className="w-4 h-4 stroke-[3]" />}
+              <item.icon 
+                size={18} 
+                strokeWidth={isActive ? 2.5 : 2} 
+                className={isActive ? "text-orange-600" : "text-gray-400 group-hover:text-gray-600 transition-colors"} 
+              />
+              <span className="text-sm tracking-tight">{item.name}</span>
+
+              {item.id === "/dashboard/notifications" && pendingCount > 0 && (
+                <span className={`ml-auto text-[11px] font-bold px-2 py-0.5 rounded-full transition-all ${
+                  isActive 
+                    ? "bg-orange-600 text-white shadow-sm" 
+                    : "bg-orange-100 text-orange-700 group-hover:bg-orange-600 group-hover:text-white"
+                }`}>
+                  {pendingCount}
+                </span>
+              )}
             </Link>
           );
         })}
       </nav>
 
-      {/* Nút Đăng Xuất */}
-      <div className="p-5 border-t border-white/50 bg-white/10">
+      <div className="p-4 mt-auto">
         <button 
-          onClick={() => signOut(auth)}
-          className="w-full flex items-center gap-3 px-4 py-3.5 text-slate-500 hover:text-rose-700 hover:bg-white/60 border border-transparent hover:border-white/80 hover:shadow-sm rounded-2xl transition-all font-semibold group"
+          onClick={handleLogout} 
+          className="w-full flex items-center gap-3.5 px-3.5 py-3 rounded-xl text-gray-600 hover:bg-red-50 hover:text-red-600 transition-all font-medium group"
         >
-          <LogOut className="w-5 h-5 group-hover:-translate-x-1 transition-transform" />
-          <span className="text-sm">Đăng xuất</span>
+          <LogOut size={18} strokeWidth={2} className="text-gray-400 group-hover:text-red-600 transition-colors" />
+          <span className="text-sm tracking-tight">Đăng xuất</span>
         </button>
       </div>
+      
     </aside>
   );
 }
