@@ -35,10 +35,20 @@ export default function ProjectsPage() {
 
   useEffect(() => {
     const unsubProjects = onSnapshot(collection(db, "projects"), (snapshot) => {
-      const data = snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
-      data.sort((a, b) => (b.createdAt?.toMillis() || 0) - (a.createdAt?.toMillis() || 0));
-      setProjects(data);
-    });
+  const data = snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() } as any));
+
+  data.sort((a: any, b: any) => {
+    const getMillis = (dateVal: any) => {
+      if (!dateVal) return 0;
+      if (typeof dateVal.toMillis === 'function') return dateVal.toMillis();
+      if (dateVal.seconds) return dateVal.seconds * 1000;
+      return new Date(dateVal).getTime() || 0;
+    };
+    return getMillis(b.createdAt) - getMillis(a.createdAt);
+  });
+
+  setProjects(data);
+});
 
     const unsubCustomers = onSnapshot(collection(db, "customers"), (snapshot) => {
       setCustomers(snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() })));
